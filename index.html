@@ -233,7 +233,7 @@ const renderer = new THREE.WebGLRenderer({antialias:true});
 let PR_MAX=Math.min(devicePixelRatio,1.25),PR=PR_MAX;renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;renderer.shadowMap.autoUpdate = false;   // Schattenkarte nur jedes 2. Bild neu rendern (Bildrate)
+renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const FOG = 0xe9cfa0;
@@ -1450,10 +1450,8 @@ function loop(now){
       o.visible=Math.abs(c.z-cz)<reach&&(!sp||_fr.intersectsSphere(sp));
       o.castShadow=c.cast&&(!sp||shadowNear(sp,st))}          // Schatten nur für Abschnitte in der Schattenbox um den Fahrer (±90 m)
   }
-  renderer.shadowMap.needsUpdate=((shF++)&1)===0;
   renderer.render(scene,camera);
 }
-let shF=0;
 requestAnimationFrame(loop);
 
 (async()=>{
