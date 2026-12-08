@@ -1425,6 +1425,7 @@ $('btnStartErgo').addEventListener('click',async()=>{await connectErgo();launch(
 let last=performance.now(),menuT=0;
 let menuQuiet=0;for(const ev of['scroll','touchstart','touchmove','wheel'])for(const id of['start','finish'])$(id).addEventListener(ev,()=>{menuQuiet=performance.now()+600},{passive:true});
 let autoQ=true,qCool=0;function setPR(v){PR=v;renderer.setPixelRatio(v);renderer.setSize(innerWidth,innerHeight)}
+let shFar=false;
 let fpsN=0,fpsT=0,fpsA=0,fpsL=0,fpsL0=0,fpsMax=0,swayT=0;
 function loop(now){
   requestAnimationFrame(loop);
@@ -1443,6 +1444,8 @@ function loop(now){
     if(now<menuQuiet)return;   // während des Scrollens im Menü nicht rendern
   }else if(!paused){
     update(dt);updateCamera(dt);updateHud(dt,getPower());updateLabels();
+    {const farV=camMode===2?camera.position.distanceTo(controls.target)>(shFar?110:150):zoomLv>=3;   // Aus der Höhe zeigt die ±90-m-Schattenkarte nur ein hartes schwarzes Rechteck um den Fahrer → dort ohne Schatten
+     if(farV!==shFar){shFar=farV;sun.castShadow=!farV}else if(shFar&&sun.castShadow)sun.castShadow=false}   // (Nachtmodus setzt castShadow selbst zurück)
     const reach=camMode===2?7000:1400,cz=camera.position.z;
     camera.updateMatrixWorld();_fm.multiplyMatrices(camera.projectionMatrix,_fi.copy(camera.matrixWorld).invert());_fr.setFromProjectionMatrix(_fm);
     const st=sun.target.position;
@@ -1479,6 +1482,8 @@ requestAnimationFrame(loop);
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
 <script src="roadrunner.js?v=2"></script>
+<script src="traffic.js?v=2"></script>
+<script src="jetdeau.js?v=1"></script>
 <script src="panels.js?v=2"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */

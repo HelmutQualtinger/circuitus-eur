@@ -1,9 +1,9 @@
 /* Service Worker: macht die App installierbar und offline-fähig.
    Alles Gleiche-Herkunft-GET wird beim Abruf gecacht (Cache zuerst, im Hintergrund aktualisiert). */
-const CACHE = 'eur-v5';
+const CACHE = 'eur-v9';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'scene.json', 'scene.bin', 'three.min.js', 'OrbitControls.js',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/stars6.json', 'assets/starmap_smooth.jpg',
-  'i18n.js', 'eur_models.js', 'night_sky.js', 'music.js', 'shows.js', 'bikelights.js', 'aura.js', 'roadrunner.js', 'panels.js'];
+  'i18n.js', 'eur_models.js', 'night_sky.js', 'music.js', 'shows.js', 'bikelights.js', 'aura.js', 'roadrunner.js', 'traffic.js', 'jetdeau.js', 'panels.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
