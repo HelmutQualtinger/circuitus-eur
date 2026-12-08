@@ -1,51 +1,157 @@
 # Circuitus EUR
 
-Ergometer-Simulation im römischen Viertel **EUR** (Esposizione Universale Roma): 3D-Rundstrecke im Rom-Look, per Bluetooth-Ergometer steuerbar. Eigenständiges Projekt nach dem Muster der „Donauinsel“-Simulation (three.js, kein Build-Schritt).
+**Live:** https://helmutqualtinger.github.io/circuitus-eur/
 
-## Starten
-`./start.sh` startet den lokalen Server (Port 8124), wartet bis er antwortet und öffnet dann den Browser → http://localhost:8124 (Chrome/Edge; Web Bluetooth braucht localhost/https). Beenden mit Strg+C.
+[🇩🇪 Deutsch](#deutsch) · [🇬🇧 English](#english) · [🇮🇹 Italiano](#italiano)
 
-## Strecke und Welt
-- Rundstrecke von **7,3 km** (Standard: 2 Runden = 14,7 km; Etappen „Eine Runde“ und „Sprint 5 km“): Colosseo Quadrato → Obelisco Marconi → Palazzo dei Congressi → Nuvola → Laghetto → Palazzo dello Sport → Il Fungo → Westring → Basilica dei Santi Pietro e Paolo → zurück. Die Strecke folgt echten Straßen und Radwegen (OpenStreetMap), das Gelände kommt aus einem Höhenmodell (ca. 20–50 m ü. A.).
-- Gebäude, Straßen, Parks, Wasserflächen (Laghetto, Tiber) und Bäume aus OpenStreetMap; Brücken und Überführungen als römische Bogenbrücken.
-- **Wahrzeichen** als prozedurale Modelle an den echten Koordinaten: Colosseo Quadrato (Palazzo della Civiltà Italiana, 68 m, mit Inschrift und Dioskuren), Basilica dei Santi Pietro e Paolo, Obelisco Marconi, Roma Convention Center „La Nuvola“, Palazzo dei Congressi, Palazzo dello Sport (Nervi), „Il Fungo“ (Torre Piezometrica).
-- Rom-Elemente: Pinien, Triumphbögen (Start, Runden, Ziel), Banner mit SPQR.
+| Colosseo Quadrato | Rennen / Race / Gara | Nacht / Night / Notte |
+|---|---|---|
+| ![Colosseo Quadrato](docs/colosseo.jpg) | ![Rennen](docs/rennen.jpg) | ![Nuvola bei Nacht](docs/nacht.jpg) |
 
-## Ergometer
-- Bluetooth FTMS (Indoor Bike Data) oder Cycling Power; die gemessenen Watt treiben den Fahrer (Physik: Fahrer + Rad 80 kg einstellbar, CdA 0,32). Trittfrequenz und Puls werden angezeigt, falls vom Gerät geliefert.
-- **Ist ein Ergometer verbunden, zählen nur seine Werte.** Kommen keine Daten (nicht treten), sind es 0 W und der Fahrer rollt aus. Das Rennen startet erst, wenn du trittst (ab 15 W), ohne Countdown.
-- Der Regler „Simulierte Leistung“ gibt dann nur das Tempo der Mitfahrer vor (180 W = Grundtempo). Ohne Gerät treibt er deinen Fahrer: ↑/↓ (Shift = ±25 W) oder Regler, Start mit Countdown.
-- **Steigung/Widerstand:** echte Steigung aus dem Höhenmodell plus „Zusatzwiderstand“ (0–10 %) werden im Spiel berechnet. Ans Gerät geht eine **Zielwiderstandsstufe** (FTMS `0x04`). Maßgeblich ist die vom Gerät **gemeldete** Stufe (beim FITSHOW eine Stufe unter der gesendeten, das Spiel lernt den Versatz selbst): in der Ebene Stufe 11, ab +6 % Steigung 14, ab −3 % Gefälle 8, dazwischen linear; Änderung höchstens 1 Stufe je 1,5 s; Begrenzung im Feld „Widerstandsstufe am Gerät“ (Standard 8 bis 14). Im Log: `widerstand_gesendet_stufe`, `widerstand_geraet_stufe` und `vorgabe_w`.
-- **Automatische Widerstandsregelung nach Trittfrequenz:** unter 60 U/min wird der Widerstand gesenkt, bis sie wieder ≥ 65 liegt; über 95 U/min wird er erhöht (bis +8 %), bis sie wieder ≤ 90 liegt.
-- **Gewicht** (Fahrer + Rad, 40–200 kg) im Ergometer-Panel; gilt für alle Fahrer gleich und wird gespeichert.
-- Anzeigen: Tacho mit Watt, U/min, Steigung, **kumulierten kcal** (Arbeit / (4,184 · 24 % Wirkungsgrad)) und Puls; Rangliste mit Watt, FTP und Zeit-/Streckenabstand.
+---
 
-## Mitfahrer
-Fünf KI-Fahrer, deren Leistung sich an deiner **Vorgabeleistung** (Regler „Simulierte Leistung“) orientiert: zwei sind stärker (etwa +10 % und +4 %), einer ungefähr gleich stark, zwei schwächer (−4 % und −10 %), mit leichter Schwankung (±5 %). Hältst du die Vorgabe, liegst du auf Platz 3 oder 4 von 6. Sie fahren nach derselben Physik wie du.
+## Deutsch
 
-## Trainingslog
-Ab dem Start wird jede Sekunde ein Datensatz geschrieben: Uhrzeit, Zeit, Puls, Geschwindigkeit, Watt, Höhe, Koordinaten, gefahrene Strecke, Arbeit (kJ), kcal, Trittfrequenz, Steigung, Widerstandsstufen. Download als CSV über „Log als CSV“ (Ansicht-Panel und Zielzusammenfassung); ein Neustart löscht das Log.
+Ergometer-Simulation im römischen Viertel **EUR** (Esposizione Universale Roma): 3D-Rundstrecke im Rom-Look, per Bluetooth-Ergometer steuerbar (three.js, kein Build-Schritt).
 
-## Steuerung und Ansicht
-- ←/→ bzw. A/D lenken · P Pause · R Neustart · N Nacht · M Musik (Tarantella, synthetisiert) · F Show
-- **V** schaltet durch 5 Zoomstufen der Verfolgerkamera; „Frei“ (Zoom 3–5000 m) im Ansicht-Panel, Klick auf Gelände fliegt dorthin.
-- Panels sind verschiebbar und minimierbar. FPS-Anzeige und Auto-Qualität (adaptive Auflösung) im Ansicht-Panel.
-- URL-Parameter: `?auto` startet ohne Menü · `&z=0.3` bei 30 % der Strecke · `&w=250` Simulationsleistung · `&free` freie Kamera · `&night` Nachtmodus (`&night=0` oder `&day` = Tag) · `&view=1`…`5` Verfolger-Zoomstufe, `&view=free` · `&lang=de|en|it|ru|ua|la|grc|ja|zh|sa` Sprache · `&stage=full|lap|sprint` · `&place=Nuvola` (Teil des Ortsnamens) setzt die freie Kamera an einen Ort, optional `&pv=Azimut,Neigung,Abstand`.
+### Starten
+- Online: siehe Link oben (Chrome/Edge; Web Bluetooth braucht https oder localhost).
+- Lokal: `./start.sh` startet den Server (Port 8124) und öffnet http://localhost:8124. Beenden mit Strg+C. `index.html` lässt sich auch direkt per Doppelklick öffnen (`file://`, inkl. Nachtmodus); Bluetooth geht dort nicht.
 
-## Nacht und Shows
-Nachtmodus mit Sternkatalog, Mond (Ephemeride für Rom), Fahrradlichtern und dunklem Gelände. Nur nachts und nur in der Nähe (< 5 km): Feuerwerk am Colosseo Quadrato und Lasershow an der Nuvola; beide spiegeln sich im Laghetto, wenn Wasser in der Nähe ist.
+### Strecke und Welt
+- Rundstrecke von **7,3 km** (Standard 2 Runden = 14,7 km; Etappen „Eine Runde“ und „Sprint 5 km“) auf echten Straßen und Radwegen (OpenStreetMap), Gelände aus einem Höhenmodell.
+- Gebäude, Straßen, Parks, Wasser und Bäume aus OpenStreetMap; Brücken als römische Bogenbrücken.
+- **Wahrzeichen** als prozedurale Modelle an echten Koordinaten: Colosseo Quadrato, Basilica dei Santi Pietro e Paolo, Obelisco Marconi, Nuvola, Palazzo dei Congressi, Palazzo dello Sport, Il Fungo.
 
-## Sprache
-Deutsch, Englisch, Italienisch, Russisch (auch über die ukrainische Flagge), Latein, Altgriechisch, Japanisch, Chinesisch, Sanskrit und Schweizerdeutsch, umschaltbar über die Flaggen oben rechts (gespeichert in localStorage `eur.lang`, sonst Browsersprache). Texte stehen in `i18n.js`. Das CSV-Log bleibt deutsch.
+### Ergometer
+- Bluetooth FTMS (Indoor Bike Data) oder Cycling Power; die gemessenen Watt treiben den Fahrer (Physik: Fahrer + Rad 80 kg einstellbar, CdA 0,32). Trittfrequenz und Puls werden angezeigt.
+- **Ist ein Ergometer verbunden, zählen nur seine Werte** (ohne Daten 0 W; Start ab 15 W). Der Regler „Simulierte Leistung“ gibt dann nur das Tempo der Mitfahrer vor; ohne Gerät treibt er deinen Fahrer (↑/↓, Shift = ±25 W).
+- **Widerstand:** echte Steigung plus Zusatzwiderstand ergeben eine Zielwiderstandsstufe (FTMS `0x04`): eben 11, ab +6 % 14, ab −3 % 8; höchstens 1 Stufe je 1,5 s; Bereich einstellbar (Standard 8–14).
+- **Trittfrequenz-Regelung:** < 60 U/min senkt den Widerstand bis ≥ 65, > 95 erhöht ihn bis ≤ 90.
+- Anzeigen: Watt, U/min, Steigung, kcal, Puls; Rangliste mit Watt, FTP und Abständen.
 
-## Datenpipeline (einmalig, offline)
+### Mitfahrer
+Fünf KI-Fahrer orientieren sich an deiner Vorgabeleistung (−10 % bis +10 %). Hältst du die Vorgabe, liegst du auf Platz 3 oder 4 von 6.
+
+### Trainingslog
+Jede Sekunde ein Datensatz (Zeit, Puls, Geschwindigkeit, Watt, Höhe, Koordinaten, Strecke, kJ, kcal, Trittfrequenz, Steigung, Widerstand); Download als CSV.
+
+### Steuerung und Ansicht
+- ←/→ bzw. A/D lenken · P Pause · R Neustart · N Nacht · M Musik (Tarantella) · F Show · V Zoomstufen der Verfolgerkamera; „Frei“-Kamera im Ansicht-Panel, Klick aufs Gelände fliegt dorthin.
+- URL-Parameter: `?auto` ohne Menü · `&z=0.3` bei 30 % · `&w=250` Leistung · `&free` · `&night` / `&day` · `&view=1…5|free` · `&lang=de|en|it|ru|ua|la|grc|ja|zh|sa` · `&stage=full|lap|sprint` · `&place=Nuvola` (+ `&pv=Azimut,Neigung,Abstand`).
+
+### Nacht und Shows
+Sternkatalog, Mond (Ephemeride für Rom), Fahrradlichter. Nur nachts und nahe (< 5 km): Feuerwerk am Colosseo Quadrato, Lasershow an der Nuvola, gespiegelt im Laghetto.
+
+### Sprachen
+Deutsch, Englisch, Italienisch, Russisch, Latein, Altgriechisch, Japanisch, Chinesisch, Sanskrit, Schweizerdeutsch (Flaggen oben rechts; Texte in `i18n.js`).
+
+### Datenpipeline (einmalig, offline)
 ```
 cd data
 python3 fetch_dem.py        # Höhenkacheln (Terrarium)
-python3 fetch_osm.py        # OSM über Overpass (nur Ways); bei Sperre/Ausfall (und für Multipolygon-Gebäude, nötig!):
-python3 fetch_osm_api.py    # offizielle OSM-API (/map?bbox), dasselbe JSON-Format inkl. Multipolygon-Relationen – so wurden die eingecheckten Kacheln erzeugt
-python3 process.py          # -> ../scene.json, ../scene.bin (braucht numpy, scipy, Pillow)
+python3 fetch_osm_api.py    # OSM-API (/map?bbox), inkl. Multipolygon-Relationen (fetch_osm.py: Overpass, nur Ways)
+python3 process.py          # -> ../scene.json, ../scene.bin, ../scene_data.js (numpy, scipy, Pillow)
+python3 make_night_data.py  # -> ../night_data.js (Nachthimmel für file://)
 ```
-`scene.json`/`scene.bin` sind eingecheckt; zum Spielen ist keine Pipeline nötig. `scene_data.js` enthält dieselben Daten als Skript, damit `index.html` auch direkt per Doppelklick (file://) startet; Nachtmodus (Sternkarten) und Bluetooth brauchen weiterhin den Server.
+`scene.*` sind eingecheckt; zum Spielen ist keine Pipeline nötig.
 
-Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Höhen: Terrarium/AWS Terrain Tiles.
+---
+
+## English
+
+Ergometer simulation in Rome's **EUR** district (Esposizione Universale Roma): a 3D circuit in a Roman look, controllable with a Bluetooth smart trainer (three.js, no build step).
+
+### Getting started
+- Online: see the link above (Chrome/Edge; Web Bluetooth needs https or localhost).
+- Locally: `./start.sh` starts the server (port 8124) and opens http://localhost:8124. Stop with Ctrl+C. `index.html` also opens directly by double-click (`file://`, night mode included); Bluetooth does not work there.
+
+### Course and world
+- **7.3 km** circuit (default 2 laps = 14.7 km; stages "one lap" and "sprint 5 km") on real streets and cycle paths (OpenStreetMap), terrain from an elevation model.
+- Buildings, roads, parks, water and trees from OpenStreetMap; bridges built as Roman arch bridges.
+- **Landmarks** as procedural models at their real coordinates: Colosseo Quadrato, Basilica dei Santi Pietro e Paolo, Obelisco Marconi, Nuvola, Palazzo dei Congressi, Palazzo dello Sport, Il Fungo.
+
+### Trainer
+- Bluetooth FTMS (Indoor Bike Data) or Cycling Power; measured watts drive the rider (physics: rider + bike 80 kg adjustable, CdA 0.32). Cadence and heart rate are shown.
+- **With a trainer connected, only its values count** (no data = 0 W; start from 15 W). The "simulated power" slider then only sets the pace of the other riders; without a trainer it drives your rider (↑/↓, Shift = ±25 W).
+- **Resistance:** real gradient plus extra resistance give a target resistance level (FTMS `0x04`): flat 11, from +6 % 14, from −3 % 8; at most 1 level per 1.5 s; range adjustable (default 8–14).
+- **Cadence control:** < 60 rpm lowers resistance until ≥ 65, > 95 raises it until ≤ 90.
+- Displays: watts, rpm, gradient, kcal, heart rate; leaderboard with watts, FTP and gaps.
+
+### Other riders
+Five AI riders follow your target power (−10 % to +10 %). Hold the target and you finish 3rd or 4th of 6.
+
+### Training log
+One record per second (time, heart rate, speed, watts, elevation, coordinates, distance, kJ, kcal, cadence, gradient, resistance); download as CSV.
+
+### Controls and view
+- ←/→ or A/D steer · P pause · R restart · N night · M music (tarantella) · F show · V chase-camera zoom levels; "Free" camera in the view panel, click the terrain to fly there.
+- URL parameters: `?auto` skip menu · `&z=0.3` at 30 % · `&w=250` power · `&free` · `&night` / `&day` · `&view=1…5|free` · `&lang=de|en|it|ru|ua|la|grc|ja|zh|sa` · `&stage=full|lap|sprint` · `&place=Nuvola` (+ `&pv=azimuth,tilt,distance`).
+
+### Night and shows
+Star catalogue, moon (ephemeris for Rome), bike lights. Only at night and nearby (< 5 km): fireworks at the Colosseo Quadrato, laser show at the Nuvola, reflected in the Laghetto.
+
+### Languages
+German, English, Italian, Russian, Latin, Ancient Greek, Japanese, Chinese, Sanskrit, Swiss German (flags top right; texts in `i18n.js`).
+
+### Data pipeline (one-off, offline)
+```
+cd data
+python3 fetch_dem.py        # elevation tiles (Terrarium)
+python3 fetch_osm_api.py    # OSM API (/map?bbox), incl. multipolygon relations (fetch_osm.py: Overpass, ways only)
+python3 process.py          # -> ../scene.json, ../scene.bin, ../scene_data.js (numpy, scipy, Pillow)
+python3 make_night_data.py  # -> ../night_data.js (night sky for file://)
+```
+`scene.*` are checked in; no pipeline is needed to play.
+
+---
+
+## Italiano
+
+Simulazione per rulli nel quartiere romano **EUR** (Esposizione Universale Roma): circuito 3D in stile romano, controllabile con un rullo smart Bluetooth (three.js, senza build).
+
+### Avvio
+- Online: vedi il link in alto (Chrome/Edge; Web Bluetooth richiede https o localhost).
+- In locale: `./start.sh` avvia il server (porta 8124) e apre http://localhost:8124. Chiudere con Ctrl+C. `index.html` si apre anche con doppio clic (`file://`, modalità notte inclusa); il Bluetooth lì non funziona.
+
+### Percorso e mondo
+- Circuito di **7,3 km** (predefinito 2 giri = 14,7 km; tappe «un giro» e «sprint 5 km») su strade e piste ciclabili reali (OpenStreetMap), terreno da un modello altimetrico.
+- Edifici, strade, parchi, acqua e alberi da OpenStreetMap; ponti realizzati come ponti romani ad arco.
+- **Monumenti** come modelli procedurali alle coordinate reali: Colosseo Quadrato, Basilica dei Santi Pietro e Paolo, Obelisco Marconi, Nuvola, Palazzo dei Congressi, Palazzo dello Sport, Il Fungo.
+
+### Rullo
+- Bluetooth FTMS (Indoor Bike Data) o Cycling Power; i watt misurati muovono il ciclista (fisica: ciclista + bici 80 kg regolabile, CdA 0,32). Cadenza e frequenza cardiaca sono visualizzate.
+- **Con il rullo collegato contano solo i suoi valori** (nessun dato = 0 W; partenza da 15 W). Il cursore «potenza simulata» imposta allora solo il ritmo degli altri ciclisti; senza rullo muove il tuo ciclista (↑/↓, Shift = ±25 W).
+- **Resistenza:** pendenza reale più resistenza aggiuntiva danno un livello di resistenza target (FTMS `0x04`): in piano 11, da +6 % 14, da −3 % 8; al massimo 1 livello ogni 1,5 s; intervallo regolabile (predefinito 8–14).
+- **Controllo della cadenza:** < 60 giri/min abbassa la resistenza fino a ≥ 65, > 95 la aumenta fino a ≤ 90.
+- Indicatori: watt, giri/min, pendenza, kcal, frequenza cardiaca; classifica con watt, FTP e distacchi.
+
+### Altri ciclisti
+Cinque avversari IA seguono la tua potenza target (da −10 % a +10 %). Se la mantieni, arrivi 3° o 4° su 6.
+
+### Registro allenamento
+Un record al secondo (tempo, frequenza cardiaca, velocità, watt, altitudine, coordinate, distanza, kJ, kcal, cadenza, pendenza, resistenza); download in CSV.
+
+### Comandi e vista
+- ←/→ o A/D sterzo · P pausa · R riavvio · N notte · M musica (tarantella) · F spettacolo · V livelli di zoom della camera inseguitrice; camera «libera» nel pannello vista, un clic sul terreno vola fin lì.
+- Parametri URL: `?auto` senza menu · `&z=0.3` al 30 % · `&w=250` potenza · `&free` · `&night` / `&day` · `&view=1…5|free` · `&lang=de|en|it|ru|ua|la|grc|ja|zh|sa` · `&stage=full|lap|sprint` · `&place=Nuvola` (+ `&pv=azimut,inclinazione,distanza`).
+
+### Notte e spettacoli
+Catalogo stellare, luna (effemeridi per Roma), luci della bici. Solo di notte e nelle vicinanze (< 5 km): fuochi d'artificio al Colosseo Quadrato, spettacolo laser alla Nuvola, riflessi nel Laghetto.
+
+### Lingue
+Tedesco, inglese, italiano, russo, latino, greco antico, giapponese, cinese, sanscrito, svizzero tedesco (bandiere in alto a destra; testi in `i18n.js`).
+
+### Pipeline dei dati (una tantum, offline)
+```
+cd data
+python3 fetch_dem.py        # tile altimetrici (Terrarium)
+python3 fetch_osm_api.py    # API OSM (/map?bbox), incl. relazioni multipoligono (fetch_osm.py: Overpass, solo way)
+python3 process.py          # -> ../scene.json, ../scene.bin, ../scene_data.js (numpy, scipy, Pillow)
+python3 make_night_data.py  # -> ../night_data.js (cielo notturno per file://)
+```
+`scene.*` sono nel repository; per giocare non serve alcuna pipeline.
+
+---
+
+Kartendaten / Map data / Dati cartografici © OpenStreetMap-Mitwirkende / contributors / collaboratori (ODbL) · Höhen / Elevation / Altitudini: Terrarium / AWS Terrain Tiles.
