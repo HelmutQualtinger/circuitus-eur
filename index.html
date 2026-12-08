@@ -230,10 +230,10 @@ const R = (a,b)=>a+(b-a)*rng();
 
 /* ---------- Renderer / Szene ---------- */
 const renderer = new THREE.WebGLRenderer({antialias:true});
-let PR_MAX=Math.min(devicePixelRatio,1.5),PR=PR_MAX;renderer.setPixelRatio(PR);
+let PR_MAX=Math.min(devicePixelRatio,1.25),PR=PR_MAX;renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;renderer.shadowMap.autoUpdate = false;   // Schattenkarte nur jedes 2. Bild neu rendern (Bildrate)
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const FOG = 0xe9cfa0;
@@ -1430,7 +1430,7 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   fpsN++;fpsA+=(now-fpsL);fpsL=now;if(now-fpsT>500){const f=fpsN*1000/(now-fpsT),mx=fpsMax;$('fps').textContent=`${f.toFixed(0)} FPS · ${(1000/Math.max(f,1)).toFixed(1)} ms`+(mx>0?` · max ${mx.toFixed(0)} ms`:'')+` · ${Math.round(innerWidth*PR)}×${Math.round(innerHeight*PR)}`;
-    if(autoQ&&state!=='menu'&&now>qCool){if(f<42&&PR>.6){setPR(Math.max(.6,+(PR*.85).toFixed(2)));qCool=now+1500}else if(f>57&&PR<PR_MAX-.01){setPR(Math.min(PR_MAX,+(PR*1.08).toFixed(2)));qCool=now+3000}};fpsN=0;fpsT=now;fpsMax=0}
+    if(autoQ&&state!=='menu'&&now>qCool){if(f<50&&PR>.6){setPR(Math.max(.6,+(PR*.85).toFixed(2)));qCool=now+1500}else if(f>58&&PR<PR_MAX-.01){setPR(Math.min(PR_MAX,+(PR*1.08).toFixed(2)));qCool=now+3000}};fpsN=0;fpsT=now;fpsMax=0}
   fpsMax=Math.max(fpsMax,now-fpsL0);fpsL0=now;
   for(const t of waterTex){t.offset.y-=dt*.004;t.offset.x+=dt*.0015}
   if(state==='menu'){
@@ -1450,8 +1450,10 @@ function loop(now){
       o.visible=Math.abs(c.z-cz)<reach&&(!sp||_fr.intersectsSphere(sp));
       o.castShadow=c.cast&&(!sp||shadowNear(sp,st))}          // Schatten nur für Abschnitte in der Schattenbox um den Fahrer (±90 m)
   }
+  renderer.shadowMap.needsUpdate=((shF++)&1)===0;
   renderer.render(scene,camera);
 }
+let shF=0;
 requestAnimationFrame(loop);
 
 (async()=>{
@@ -1478,7 +1480,7 @@ requestAnimationFrame(loop);
 <script src="shows.js?v=21"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
-<script src="roadrunner.js?v=1"></script>
+<script src="roadrunner.js?v=2"></script>
 <script src="panels.js?v=2"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */
