@@ -347,13 +347,13 @@ async function loadData(){
   setLoad(.05,'Lade scene.json …');
   let buf;
   if(location.protocol==='file:'){   // direkt geöffnet (file://): fetch ist gesperrt → Daten als Skript laden (scene_data.js)
-    await new Promise((ok,no)=>{const e=document.createElement('script');e.src='scene_data.js?v=2';e.onload=ok;e.onerror=()=>no(new Error('scene_data.js fehlt'));document.head.appendChild(e)});
+    await new Promise((ok,no)=>{const e=document.createElement('script');e.src='scene_data.js?v=4';e.onload=ok;e.onerror=()=>no(new Error('scene_data.js fehlt'));document.head.appendChild(e)});
     SC=window.SCENE_JSON;setLoad(.15,'Lade scene.bin (Gelände, Gebäude, Straßen) …');
     const bin=atob(window.SCENE_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);buf=u.buffer;
   }else{
-    SC=await (await fetch('scene.json?v=2')).json();
+    SC=await (await fetch('scene.json?v=4')).json();
     setLoad(.15,'Lade scene.bin (Gelände, Gebäude, Straßen) …');
-    buf=await (await fetch('scene.bin?v=2')).arrayBuffer();
+    buf=await (await fetch('scene.bin?v=4')).arrayBuffer();
   }
   const TY={uint16:Uint16Array,uint8:Uint8Array,float32:Float32Array,uint32:Uint32Array};
   for(const k in SC.bin){const m=SC.bin[k];DT[k]=new TY[m.dtype](buf,m.offset,m.count)}
@@ -1483,7 +1483,7 @@ requestAnimationFrame(loop);
 <script src="aura.js?v=3"></script>
 <script src="roadrunner.js?v=2"></script>
 <script src="traffic.js?v=2"></script>
-<script src="jetdeau.js?v=1"></script>
+<script src="jetdeau.js?v=3"></script>
 <script src="panels.js?v=2"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */

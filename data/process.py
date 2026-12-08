@@ -148,12 +148,14 @@ def rdp(pts, eps):
 def parse_h(v):
     try: return float(str(v).replace('m', '').replace(',', '.').split()[0])
     except Exception: return None
-bpoly, bh, bcol = [], [], []
+bpoly, bh, bcol = [], [], []; n_wb = 0
 poly_all = []
 for eid, pts, t in buildings:
     p = np.array(pts[:-1]); area = 0.5 * abs(np.dot(p[:, 0], np.roll(p[:, 1], 1)) - np.dot(p[:, 1], np.roll(p[:, 0], 1)))
     cxm, czm = p.mean(0); ci, cj = int((czm - z0) / STEP), int((cxm - x0) / STEP)
     if not (0 <= ci < NZ and 0 <= cj < NX) or not inband[ci, cj] or area < 20: continue
+    if t.get('building') == 'construction' or t.get('construction'): n_wb += 1; print('Baustelle verworfen:', eid, t.get('name')); continue   # noch nicht gebaut (z. B. „Mediterraneum Sea Life“, halbmondförmig, steht dort real auf einer Wiese)
+    if cls[ci, cj] == 2: n_wb += 1; continue       # kein Gebäude im See/Fluss (z. B. Baustelle „Mediterraneum Sea Life“, Brückenteile im Laghetto)
     q = rdp(np.array(pts), 0.6)[:-1]
     if len(q) < 3: continue
     if len(q) > 60: q = rdp(np.array(pts), 2.0)[:-1]
@@ -172,7 +174,7 @@ def dseg(p, a, b):
     ab = b - a; u = np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-9), 0, 1); return np.hypot(*(p - (a + u * ab)))
 bmar = [1 if main_segs and min(dseg(q.mean(0), a_, b_) for a_, b_ in main_segs) < 70 else 0 for q in bpoly]
 print(sum(bmar), 'Marmorgebäude an der Hauptstraße')
-print(len(bpoly), 'buildings kept')
+print(len(bpoly), 'buildings kept;', n_wb, 'im Wasser verworfen')
 bmask = np.asarray(poly_img([p for p in bpoly])) > 0
 cls[bmask & (cls != 2)] = 9      # Zellen unter Gebäuden: Klasse 9 (keine Bäume, keine Wahrzeichen-Standorte)
 bmask = ndimage.binary_dilation(bmask, iterations=1)
