@@ -1154,7 +1154,7 @@ function entPose(e){
   return {f,x,z,y:yy};
 }
 function place(e){
-  const p=entPose(e);e.r.g.position.set(p.x,p.y+.2,p.z);e.r.g.rotation.y=Math.atan2(p.f.tx,p.f.tz);
+  const p=entPose(e);e.r.g.position.set(p.x,p.y+.27,p.z);e.r.g.rotation.y=Math.atan2(p.f.tx,p.f.tz);
   e.r.g.rotation.x=-Math.atan(p.f.grade);e.r.g.rotation.z=-(e.latv||0)*.03;e.grade=p.f.grade;
   {const dx=p.x-camera.position.x,dz=p.z-camera.position.z,on=dx*dx+dz*dz<900;if(on!==e.r.detailOn){e.r.detailOn=on;for(const m of e.r.detail)m.visible=on}}   // Speichen nur im Nahbereich (<30 m)
 }
@@ -1478,6 +1478,7 @@ requestAnimationFrame(loop);
 <script src="shows.js?v=21"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
+<script src="roadrunner.js?v=1"></script>
 <script src="panels.js?v=2"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */

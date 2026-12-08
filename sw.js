@@ -3,7 +3,7 @@
 const CACHE = 'eur-v3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'scene.json', 'scene.bin', 'three.min.js', 'OrbitControls.js',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/stars6.json', 'assets/starmap_smooth.jpg',
-  'i18n.js', 'eur_models.js', 'night_sky.js', 'music.js', 'shows.js', 'bikelights.js', 'aura.js', 'panels.js'];
+  'i18n.js', 'eur_models.js', 'night_sky.js', 'music.js', 'shows.js', 'bikelights.js', 'aura.js', 'roadrunner.js', 'panels.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
 });
