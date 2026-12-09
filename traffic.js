@@ -173,10 +173,9 @@
     const list = []; for (const k in N) for (let i = 0; i < N[k]; i++) list.push(k);
     list.forEach((k, i) => { const m = k === 'bus' ? buildBus() : k === 'car' ? buildCar() : buildScooter(); m.g.rotation.order = 'YXZ'; m.dir = i % 2 ? -1 : 1; m.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true } }); grp.add(m.g); V.push(m); spawn(m, true) });
   }
-  function loop(now) {
-    requestAnimationFrame(loop);
+  function loop(now, dt0) {
     if (typeof me === 'undefined' || !me || typeof world === 'undefined' || !world || typeof state !== 'undefined' && state === 'menu') return;
-    const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
+    const dt = dt0 || .016;   // Takt vom Hauptschleifenaufruf (vor dem Rendern) → keine Ruckler durch Nachlaufen um ein Bild
     if (!grp || grp.parent !== world) make();
     if (typeof paused !== 'undefined' && paused) return;
     const T = TLEN - 5;
@@ -191,5 +190,5 @@
       v.g.rotation.y = Math.atan2(f.tx * v.dir, f.tz * v.dir); v.g.rotation.x = -Math.atan(f.grade) * v.dir;
     }
   }
-  requestAnimationFrame(loop);
+  (window.EURTICK = window.EURTICK || []).push(loop);
 })();

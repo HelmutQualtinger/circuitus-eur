@@ -73,22 +73,23 @@
     st[key] += (want - st[key]) * Math.min(1, dt * 7);
     const v = st[key];
     if (v > .05 && dist > .01) { const m = Math.min(v * dt, dist); o.position.x += dx / dist * m; o.position.z += dz / dist * m }
-    o.position.y += (hAt(o.position.x, o.position.z) - o.position.y) * Math.min(1, dt * 12);
+    o.position.y += (roadY(o.position.x, o.position.z) - o.position.y) * Math.min(1, dt * 12);
     const yaw = v > .5 ? Math.atan2(dx, dz) : fallbackYaw;
     let d = yaw - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 9);
     return { v, run: Math.min(1, v / 5), yaw: o.rotation.y };
   }
 
-  function loop(now) {
-    requestAnimationFrame(loop);
+  /* Fahrbahnhöhe am Ort (x,z) nahe dem Fahrer: Strecke (inkl. Anhebung) + Asphaltdicke – nicht das Gelände, sonst tauchen die Beine ein */
+  function roadY(x, z) { const f = tf(me.s), p = me.r.g.position, ds = (x - p.x) * f.tx + (z - p.z) * f.tz; return tf(Math.max(0, Math.min(TLEN - 1, me.s + ds))).yr + .16 }
+  function loop(now, dt0) {
     if (typeof me === 'undefined' || !me || !me.r || !me.r.g || typeof state !== 'undefined' && state === 'menu' || typeof world === 'undefined' || !world) return;
-    const dt = Math.min(.1, st.last ? (now - st.last) / 1000 : .016); st.last = now;
+    const dt = dt0 || .016;   // Takt vom Hauptschleifenaufruf (vor dem Rendern) → kein Nachlaufen der Tiere
     const t = now / 1000, p = me.r.g.position, f = tf(me.s);
     if (!st.rr || !st.rr.obj.parent) { st.rr = buildRR(); st.co = buildCoyote(); scene.add(st.rr.obj, st.co.obj); st.init = false }
     const rr = st.rr, co = st.co, ro = rr.obj, cobj = co.obj;
     const rx = p.x - f.tx * 1.7 + f.rx * 1.0, rz = p.z - f.tz * 1.7 + f.rz * 1.0;        // Roadrunner: dicht hinter/neben dem Rad
     if (!st.init || Math.hypot(ro.position.x - p.x, ro.position.z - p.z) > 40) {
-      ro.position.set(rx, hAt(rx, rz), rz); const cx = rx - f.tx * 2.2, cz = rz - f.tz * 2.2; cobj.position.set(cx, hAt(cx, cz), cz); st.v1 = st.v2 = 0; st.init = true;
+      ro.position.set(rx, roadY(rx, rz), rz); const cx = rx - f.tx * 2.2, cz = rz - f.tz * 2.2; cobj.position.set(cx, roadY(cx, cz), cz); st.v1 = st.v2 = 0; st.init = true;
     }
     const vr = Math.max(4, (me.v || 0) * 1.6 + 3);
     const a = walk(rr, rx, rz, dt, vr, 'v1', Math.atan2(f.tx, f.tz));
@@ -117,5 +118,5 @@
     const far = typeof camMode !== 'undefined' && camMode === 2 || typeof zoomLv !== 'undefined' && zoomLv >= 3;
     for (const c of [ro, cobj]) c.scale.setScalar(far ? Math.max(1, Math.min(14, camera.position.distanceTo(c.position) / 40)) : 1);
   }
-  requestAnimationFrame(loop);
+  (window.EURTICK = window.EURTICK || []).push(loop);
 })();
