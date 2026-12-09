@@ -1145,7 +1145,7 @@ function getPower(){
 }
 function stepSpeed(v,Pw,dt,crr,gr){
   const m=MASS,rho=1.2,cda=.32,eff=.975,g=9.81,th=Math.atan(gr);
-  const F=Pw*eff/Math.max(v,2)-(.5*rho*cda*v*v+m*g*(crr*Math.cos(th)+Math.sin(th)));
+  const F=Math.min(Pw*eff/Math.max(v,1),250)-(.5*rho*cda*v*v+m*g*(crr*Math.cos(th)+Math.sin(th)));   // Antriebskraft ab 1 m/s leistungsbegrenzt (Kriechen an Steilstücken möglich), max. 250 N (kein ruckartiger Start)
   return Math.max(0,v+F/m*dt);
 }
 function entPose(e){
