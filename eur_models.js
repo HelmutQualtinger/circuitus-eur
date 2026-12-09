@@ -71,7 +71,8 @@ const EURLM = [];
     const [x, z] = geo(lat, lon), gs = sampleGround(x, z, radius * .5), y = gs.avg;
     const root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = rotDeg * Math.PI / 180;
     const stone = M({ color: 0xcfc3a5, roughness: 1 });
-    const sk = new THREE.Mesh(new THREE.CylinderGeometry(radius * .8, radius * .8, 14, 32), stone); sk.position.y = -7 + .05; sk.receiveShadow = true; root.add(sk);   // Fundament-Sockel: kein Spalt an Hängen
+    const sr = Math.max(14, Math.min(radius * .8, (typeof distTrack === 'function' ? distTrack(x, z) : 1e9) - 5));   // Sockel nie bis an die Strecke: Straße führt sonst über/durch den Sockel
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr, 14, 32), stone); sk.position.y = -7 + .05; sk.receiveShadow = true; root.add(sk);   // Fundament-Sockel: kein Spalt an Hängen
     build(root); add(root);
     EURLM.push({ name, x, y, z, h: height, v: view, rot: rotDeg * Math.PI / 180 });
   }

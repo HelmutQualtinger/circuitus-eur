@@ -213,7 +213,7 @@
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=1"></script>
-<script src="eur_models.js?v=3"></script>
+<script src="eur_models.js?v=4"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1289,6 +1289,7 @@ function goView(val){
     flyTo(V,c.x,c.y,c.z,false);
   }else{const p=PLACES[+val.slice(1)];if(p)flyTo(p.v,p.x,p.y,p.z,false)}
 }
+let camLift=0;
 function updateCamera(dt,snap){
   if(!me)return;
   if(camMode===2){
@@ -1314,7 +1315,20 @@ function updateCamera(dt,snap){
   const k=snap?1:1-Math.exp(-dt*22);
   {const ex=wantX-camera.position.x,ez=wantZ-camera.position.z,al=ex*f.tx+ez*f.tz,la=ex*f.rx+ez*f.rz;     // längs der Fahrtrichtung: kein Nachlaufen
     camera.position.x+=f.tx*al+f.rx*la*k;camera.position.z+=f.tz*al+f.rz*la*k}
-  const wantY=Math.max(p.y+up,hAt(camera.position.x,camera.position.z)+1.3);
+  const wantY0=Math.max(p.y+up,hAt(camera.position.x,camera.position.z)+1.3);
+  {/* Kamera über Hindernisse heben: Verkehr (Bus, Auto, Roller) im Blick Kamera→Fahrer oder an der Kameraposition */
+    let need=0;const V=window.EURVEH;
+    if(V&&V.length){const cx=camera.position.x,cz=camera.position.z,rx=p.x,rz=p.z,ry=p.y+1.2,sx=rx-cx,sz=rz-cz,sl=sx*sx+sz*sz||1;
+      for(const v of V){const g=v.g,yaw=g.rotation.y,ax=Math.sin(yaw),az=Math.cos(yaw),top=g.position.y+v.h+.6;
+        if(Math.hypot(g.position.x-cx,g.position.z-cz)>v.len/2+60)continue;
+        for(let q=-2;q<=2;q++){const px=g.position.x+ax*q*v.len/4,pz=g.position.z+az*q*v.len/4;
+          const dc=Math.hypot(px-cx,pz-cz);if(dc<v.hw+1.6){need=Math.max(need,top+.6);continue}    // Kamera innerhalb/neben dem Fahrzeug
+          const t=((px-cx)*sx+(pz-cz)*sz)/sl;if(t<.02||t>.96)continue;
+          const dp=Math.hypot(px-(cx+sx*t),pz-(cz+sz*t));
+          if(dp<v.hw+.8){need=Math.max(need,(top-ry*t)/(1-t))}}}}                                 // Sichtlinie muss über dem Dach liegen
+    const tgt=Math.max(0,Math.min(14,need-wantY0));
+    camLift+=(tgt-camLift)*(tgt>camLift?Math.min(1,dt*9):Math.min(1,dt*1.2));}
+  const wantY=wantY0+camLift;
   camera.position.y+=(wantY-camera.position.y)*k;
   camera.lookAt(p.x+f.tx*Z.la+f.rx*sw*.25,p.y+(zoomLv<2?1.2:0),p.z+f.tz*Z.la+f.rz*sw*.25);
   camera.fov=zoomLv>=3?55:60+Math.min(me.v*1.3,14);camera.updateProjectionMatrix();
@@ -1484,7 +1498,7 @@ requestAnimationFrame(loop);
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
 <script src="roadrunner.js?v=3"></script>
-<script src="traffic.js?v=3"></script>
+<script src="traffic.js?v=4"></script>
 <script src="jetdeau.js?v=3"></script>
 <script src="panels.js?v=2"></script>
 <script>

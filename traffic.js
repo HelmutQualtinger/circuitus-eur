@@ -70,7 +70,7 @@
     }
     A.box(.5, .12, .02, PLATE, 0, C.lampY - .25, fz + .03); A.box(.5, .12, .02, PLATE, 0, C.lampY - .2, rz - .03);          // Kennzeichen
     if (col === 0xf2f2ee && type !== 'van' && Math.random() < .5) A.box(.5, .12, .22, AMBER, 0, C.body[5][1] + .08, (C.glass[2][0] + C.glass[1][0]) / 2);   // Taxi-Schild
-    return { g: A.build(), len: fz - rz, lane: 3.3, vmin: 7, vmax: 12 };
+    return { g: A.build(), len: fz - rz, lane: 3.3, vmin: 7, vmax: 12, hw: W / 2, h: Math.max(...C.body.map(p => p[1])) };
   }
 
   /* ---- ATAC-Gelenkbus (18 m, orange): Fensterband mit Türen, Radkästen, Dachklimaanlagen, Zielanzeige, Spiegel, Gelenkbalg ---- */
@@ -123,7 +123,7 @@
       A.add(tyre(.5).scale(1.4, 1, 1), BLACK, sx * 1.15, .5, z); A.add(hub(.5).scale(1.3, 1, 1), SILVER, sx * 1.15, .5, z);
       A.box(.04, 1.15, 1.25, BLACK, sx * 1.285, .75, z);                                         // Radkasten
     }
-    return { g: A.build(), len: 18, lane: 3.5, vmin: 6, vmax: 9 };
+    return { g: A.build(), len: 18, lane: 3.5, vmin: 6, vmax: 9, hw: 1.3, h: 3.3 };
   }
 
   /* ---- Motorino (Vespa-Stil): extrudierter Rumpf mit Beinschild, Scheinwerfer, Lenker, Gabel, Rädern, Auspuff, Fahrer mit Helm (manchmal Sozius) ---- */
@@ -154,10 +154,11 @@
       }
     };
     rider(pass ? -.08 : -.2, 1); if (pass) rider(-.5, 0);
-    return { g: A.build(), len: 1.9, lane: 2.6, vmin: 8, vmax: 13 };
+    return { g: A.build(), len: 1.9, lane: 2.6, vmin: 8, vmax: 13, hw: .4, h: 1.75 };
   }
 
   const V = [], N = { car: 6, sc: 5, bus: 2 };
+  window.EURVEH = V;                                                 // für die Kamera (Hebung über Hindernisse)
   let grp = null, last = null;
   function spawn(v, init) {
     const T = (typeof TLEN !== 'undefined' ? TLEN : 1000) - 5, s0 = me.s;
@@ -165,7 +166,7 @@
     let s;
     if (init) { do { s = s0 + R(-350, 350) } while (Math.abs(s - s0) < 40) }
     else s = v.dir > 0 ? s0 - R(120, 380) : s0 + R(150, 420);          // gleiche Richtung kommt von hinten, Gegenverkehr von vorn
-    v.s = Math.max(5, Math.min(T, s)); v.v = R(v.vmin, v.vmax);
+    v.s = Math.max(5, Math.min(T, s)); v.v = R(v.vmin, v.vmax); v.off = 0;
   }
   function make() {
     for (const v of V) if (v.g.parent) v.g.parent.remove(v.g);
@@ -180,12 +181,23 @@
     if (typeof paused !== 'undefined' && paused) return;
     const T = TLEN - 5;
     for (const v of V) {                                              // Abstandsregelung: hinter dem Vordermann der gleichen Bahn bleiben
-      let tv = v.v0 || (v.v0 = v.v);
+      let tv = v.v0 || (v.v0 = v.v), brake = false;
       for (const u of V) if (u !== v && u.dir === v.dir && u.lane === v.lane) { const d = (u.s - v.s) * v.dir, gap = (v.len + u.len) / 2 + 5; if (d > 0 && d < gap + 6) tv = Math.min(tv, d < gap ? u.v * .8 : u.v) }
-      v.v += (tv - v.v) * Math.min(1, dt * 1.5);
+      /* Fahrer (du + KI) sind Hindernisse: seitlich ausweichen (Spur verschieben), reicht der Platz nicht, bremsen – keine Überschneidung von Verkehr und Fahrern */
+      const base = v.dir > 0 ? v.lane : -v.lane, pos = base + (v.off || 0); let want = base;
+      if (typeof ents !== 'undefined') for (const r of ents) {
+        const ds = (r.s - v.s) * v.dir, appr = v.v - r.v * v.dir, win = v.len / 2 + 8 + Math.max(0, appr) * 1.5;
+        if (ds < -(v.len / 2 + 3) || ds > win) continue;
+        const clr = v.hw + .8;
+        if (Math.abs(pos - r.lat) >= clr && Math.abs(want - r.lat) >= clr) continue;
+        const sg = pos >= r.lat ? 1 : -1, dp = Math.max(-5.3, Math.min(5.3, r.lat + sg * (clr + .15)));
+        want = dp; if (Math.abs(dp - r.lat) < clr - .1 && ds > -(v.len / 2)) brake = true;     // kein Platz zum Ausweichen → anhalten
+      }
+      v.off = (v.off || 0) + (want - base - (v.off || 0)) * Math.min(1, dt * 3);
+      if (brake) v.v = Math.max(0, v.v - 7 * dt); else v.v += (tv - v.v) * Math.min(1, dt * 1.5);
       v.s += v.dir * v.v * dt;
       if (Math.abs(v.s - me.s) > 450 || v.s < 5 || v.s > T) { spawn(v, false); v.v0 = v.v }
-      const f = tf(v.s), lat = v.dir * 0 + (v.dir > 0 ? v.lane : -v.lane);
+      const f = tf(v.s), lat = (v.dir > 0 ? v.lane : -v.lane) + (v.off || 0);
       v.g.position.set(f.x + lat * f.rx, f.yr + .14, f.z + lat * f.rz);
       v.g.rotation.y = Math.atan2(f.tx * v.dir, f.tz * v.dir); v.g.rotation.x = -Math.atan(f.grade) * v.dir;
     }
