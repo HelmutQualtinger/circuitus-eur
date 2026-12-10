@@ -258,6 +258,7 @@ const EURLM = [];
     ['Palazzo dei Congressi', 41.83395, 12.47464, -21.7, 90, buildCongressi, [200, 64, 420], 36],
     ['Palazzo dello Sport', 41.82532, 12.46657, 0, 62, buildSport, [30, 62, 330], 30],
     ['Il Fungo (Torre Piezometrica)', 41.82440, 12.46294, 0, 24, buildFungo, [40, 68, 200], 46],
+    ['SpaceX Falcon 9 (Rampe)', 41.82471, 12.46318, 0, 22, g => window.buildFalconPad && buildFalconPad(g), [60, 72, 230], 70],   // Rakete selbst: rocket.js
   ];
   const ZONES = LM.map(([n, la, lo, rot, r]) => [n, la, lo, Math.min(r, 80)]);
   window.eurZones = () => ZONES.map(([n, la, lo, r]) => { const [x, z] = geo(la, lo); return { x, z, r } });   // OSM-Klötze dort ausblenden

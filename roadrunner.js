@@ -85,7 +85,7 @@
     if (typeof me === 'undefined' || !me || !me.r || !me.r.g || typeof state !== 'undefined' && state === 'menu' || typeof world === 'undefined' || !world) return;
     const dt = dt0 || .016;   // Takt vom Hauptschleifenaufruf (vor dem Rendern) → kein Nachlaufen der Tiere
     const t = now / 1000, p = me.r.g.position, f = tf(me.s);
-    if (!st.rr || !st.rr.obj.parent) { st.rr = buildRR(); st.co = buildCoyote(); scene.add(st.rr.obj, st.co.obj); st.init = false }
+    if (!st.rr || !st.rr.obj.parent) { st.rr = buildRR(); st.co = buildCoyote(); scene.add(st.rr.obj, st.co.obj); st.init = false; window.EURANI = [st.rr.obj, st.co.obj] }
     const rr = st.rr, co = st.co, ro = rr.obj, cobj = co.obj;
     const rx = p.x - f.tx * 1.7 + f.rx * 1.0, rz = p.z - f.tz * 1.7 + f.rz * 1.0;        // Roadrunner: dicht hinter/neben dem Rad
     if (!st.init || Math.hypot(ro.position.x - p.x, ro.position.z - p.z) > 40) {

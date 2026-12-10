@@ -170,7 +170,7 @@
   <div class="row"><button id="bLog" title="Sekündliches Trainingslog als CSV herunterladen">Log als CSV (<span id="logN">0</span> s)</button></div>
   <div class="row"><select id="places"><option value="">Orte …</option></select></div>
   <div class="row"><label style="font-size:12px"><input type="checkbox" id="follow" checked> Fahrer folgen (freie Ansicht)</label></div>
-  <div class="row"><label style="font-size:12px"><input type="checkbox" id="cSway" checked> Kamera schwenkt</label><label style="font-size:12px"><input type="checkbox" id="cFps" checked> FPS</label><label style="font-size:12px"><input type="checkbox" id="cAuto" checked> Auto-Qualität</label><label style="font-size:12px"><input type="checkbox" id="cShow" checked> Show (F, nur Nacht)</label></div>
+  <div class="row"><label style="font-size:12px"><input type="checkbox" id="cSway" checked> Kamera schwenkt</label><label style="font-size:12px"><input type="checkbox" id="cFps" checked> FPS</label><label style="font-size:12px"><input type="checkbox" id="cAuto"> Auto-Qualität</label><label style="font-size:12px"><input type="checkbox" id="cShow" checked> Show (F, nur Nacht)</label></div>
 </div>
 
 <div id="msg"></div>
@@ -213,7 +213,7 @@
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="i18n.js?v=1"></script>
-<script src="eur_models.js?v=4"></script>
+<script src="eur_models.js?v=5"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -230,9 +230,9 @@ const R = (a,b)=>a+(b-a)*rng();
 
 /* ---------- Renderer / Szene ---------- */
 const renderer = new THREE.WebGLRenderer({antialias:true});
-let PR_MAX=Math.min(devicePixelRatio,1.25),PR=PR_MAX;renderer.setPixelRatio(PR);
+let PR_MAX=devicePixelRatio,PR=PR_MAX;renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true;renderer.shadowMap.autoUpdate = false;   // Schattenkarte nur jeden 2. Frame neu (Vertex-/Draw-Call-Last unabhängig von der Auflösung)
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -560,7 +560,17 @@ function marbleBuilding(Mg,xy,a,e,base,top,r){
   for(const t of tri)Mg.i.push(s0+t[0],s0+t[1],s0+t[2]);Mg.n+=contour.length;
 }
 /* ---------- Gebäude (OSM-Grundrisse, römische Farben) ---------- */
+let OBS=null,OBT=null,LMO=null;   // Hindernishöhen (absolut) je 8-m-Zelle: Gebäude und Bäume; für die Kamera
+function obsSet(i,j,top,A=OBS){if(i>=0&&j>=0&&i<NX&&j<NZ&&top>A[j*NX+i])A[j*NX+i]=top}
+function obsTop(x,z,trees){let t=-1e9;if(OBS){const i=Math.round((x-GX0)/STEP),j=Math.round((z-GZ0)/STEP);if(i>=0&&j>=0&&i<NX&&j<NZ){t=OBS[j*NX+i];if(trees&&OBT[j*NX+i]>t)t=OBT[j*NX+i]}}
+  if(LMO)for(const o of LMO){if(Math.hypot(x-o.x,z-o.z)<o.r&&o.top>t)t=o.top}return t}
+function obsPoly(xy,a,e,top){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=a;i<e;i++){x0=Math.min(x0,xy[2*i]);x1=Math.max(x1,xy[2*i]);z0=Math.min(z0,xy[2*i+1]);z1=Math.max(z1,xy[2*i+1])}
+  const i0=Math.floor((x0-GX0)/STEP),i1=Math.ceil((x1-GX0)/STEP),j0=Math.floor((z0-GZ0)/STEP),j1=Math.ceil((z1-GZ0)/STEP);
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=GX0+i*STEP,pz=GZ0+j*STEP;let in_=false;
+    for(let p=a,q=e-1;p<e;q=p++){const xi=xy[2*p],zi=xy[2*p+1],xj=xy[2*q],zj=xy[2*q+1];if((zi>pz)!==(zj>pz)&&px<(xj-xi)*(pz-zi)/(zj-zi)+xi)in_=!in_}
+    if(in_)obsSet(i,j,top)}}
 function buildBuildings(){
+  OBS=new Float32Array(NX*NZ).fill(-1e9);OBT=new Float32Array(NX*NZ).fill(-1e9);
   const xy=DT.bXY,off=DT.bOff,H=DT.bH,rn=DT.bRnd,NB=H.length;
   const pal=[0xe8c48a,0xd9a066,0xcf8a5a,0xe6d2a6,0xc9724a,0xf0dfb8,0xd8b27a,0xe2b98c];
   const roofC=[0xb5583a,0xa44c31,0xc2623f];
@@ -575,7 +585,7 @@ function buildBuildings(){
     if(vz.some(q=>Math.hypot(q.x-cxm,q.z-cz)<q.r))continue;   // ersetzt durch detaillierte Wahrzeichen
     const key=Math.floor((cz-GZ0)/(STEP*CHROWS));
     let G=groups.get(key);if(!G)groups.set(key,G={wp:[],wu:[],wc:[],wi:[],rp:[],rc:[],ri:[],M:{p:[],u:[],c:[],i:[],n:0}});
-    const base=gmin-.6,top=gmax+H[b];const r=rn[b]/255;
+    const base=gmin-.6,top=gmax+H[b];const r=rn[b]/255;obsPoly(xy,a,e,top);
     if(MAR&&MAR[b]){marbleBuilding(G.M,xy,a,e,base,top,r);continue}   // Hauptstraße: detaillierter Marmorbau
     const wc=new THREE.Color(pal[Math.floor(r*pal.length)%pal.length]);const tall=H[b]>28;
     if(tall){wc.setRGB(.72+.1*r,.7+.08*r,.64+.08*r)}
@@ -729,7 +739,8 @@ function buildTrees(){
   const pc=[0x3b5a2a,0x46662f,0x35502a,0x4d6b34],oc=[0x3f5f2f,0x4a6a33,0x536f36,0x6a7a3a];
   const put=(x,z,kind)=>{
     const c0=clsAt(x,z);if(c0===2||c0===255||c0===9)return;if(distTrack(x,z)<5.5)return;
-    const y=hAt(x,z),c=get(z),s=R(.75,1.35);
+    {const [px,pz]=eurGeo(41.82471,12.46318);if(Math.hypot(x-px,z-pz)<24)return}   // Startrampe der Falcon 9 frei halten (buildEur läuft erst nach den Bäumen)
+    const y=hAt(x,z),c=get(z),s=R(.75,1.35);{const i=Math.round((x-GX0)/STEP),j=Math.round((z-GZ0)/STEP);obsSet(i,j,y+(kind===0?13:9)*s,OBT)}
     if(kind===0){c.pine.push(MX(x,y,z,s,s*R(.9,1.15),s,R(0,6)));c.pcol.push(new THREE.Color(pc[(rng()*4)|0]))}
     else{c.oak.push(MX(x,y,z,s,s,s,R(0,6)));c.ocol.push(new THREE.Color(oc[(rng()*4)|0]))}
   };
@@ -740,7 +751,7 @@ function buildTrees(){
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const c0=CLS[j*NX+i];if(c0!==0&&c0!==5)continue;   // Parks/Alleen: einzelne Pinien auf Grün- und Stadtflächen (Gebäudezellen = Klasse 9)
     if(rng()<(c0===0?.16:.035)){const x=GX0+(i+rng()-.5)*STEP,z=GZ0+(j+rng()-.5)*STEP;put(x,z,rng()<.7?0:1)}}
   for(let s=20;s<TLEN;s+=16){if(Math.sin(s/520)<-.15)continue;
-    for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(z);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}
+    for(const o of[-6.8,6.8]){const f=tf(s);const x=f.x+o*f.rx,z=f.z+o*f.rz;if(clsAt(x,z)===2)continue;const c=get(z);{obsSet(Math.round((x-GX0)/STEP),Math.round((z-GZ0)/STEP),hAt(x,z)+15,OBT);c.cyp.push(MX(x,hAt(x,z),z,R(.9,1.15),R(.9,1.25),R(.9,1.1)))}}}
   const tm=mat(null,{color:0x5b4030}),cm=mat(null,{color:0xffffff,roughness:1,vertexColors:true}),cym=mat(null,{color:0x2f4f24,roughness:1,vertexColors:true});
   for(const c of chunks.values()){
     if(c.pine.length){instChunk(trunkG,tm,c.pine,null,c.z);instChunk(crownG,cm,c.pine,c.pcol,c.z)}
@@ -1206,7 +1217,15 @@ function update(dt){
       // Mitfahrer mit derselben Physik wie du: konstante Leistung für ihr Zieltempo in der Ebene -> Beschleunigung aus dem Stand, Berge bremsen, Gefälle beschleunigt
       if(e.fin){e.cmdP=0;e.v+=(0-e.v)*Math.min(1,dt*.8)}
       else{const P=refP*e.pf*(1+.05*Math.sin(tRace/9+e.ph));e.cmdP=P;e.v=Math.min(17,stepSpeed(e.v,P,dt,.004,clamp(g2,-.15,.25)))}
-      e.s+=e.v*dt;e.laneT+=dt*.25;e.lat=Math.sin(e.laneT)*2.2;
+      e.s+=e.v*dt;e.laneT+=dt*.25;
+      {/* Ausweichen: andere Fahrer (auch du) und die Tiere sind Hindernisse (Ellipse 2,4 m lang × 1 m breit); seitlich ausweichen, sonst hinter dem Vordermann bleiben */
+        const eb=Math.sin(e.laneT)*2.2,f=tf(e.s);let need=0,nAbs=0;
+        const hit=(ds,ol,rad)=>{if(Math.abs(ds)>3)return;const dl=eb-ol,kk=(ds/2.4)*(ds/2.4);if(kk>=1)return;const w=rad*Math.sqrt(1-kk)-Math.abs(dl);if(w>0){const sg=Math.abs(dl)<.05?(ents.indexOf(e)%2?1:-1):Math.sign(dl);if(w>nAbs){nAbs=w;need=sg*(w+.15)}
+            if(ds>0&&ds<2.4&&Math.abs(dl)<.9&&rad<=1)e.v=Math.min(e.v,Math.max(0,hit.vo))}};
+        for(const o of ents){if(o===e)continue;hit.vo=o.v;hit(o.s-e.s,o.lat,1)}
+        if(window.EURANI)for(const a of EURANI){const px=a.position.x-f.x,pz=a.position.z-f.z;hit.vo=e.v;hit(px*f.tx+pz*f.tz,px*f.rx+pz*f.rz,1.15)}
+        e.av=(e.av||0)+(need-(e.av||0))*Math.min(1,dt*(Math.abs(need)>Math.abs(e.av||0)?6:1.5));
+        e.lat=clamp(eb+e.av,-6,6)}
       if(!e.fin&&e.s>=RS1){e.fin=true;e.t=tRace}
       e.s=Math.min(e.s,Math.min(RS1+58,TLEN-3));
     }
@@ -1259,7 +1278,8 @@ function showFinish(){
 /* ---------- Kamera: Verfolger + freie Ansicht (wie im Rom-Modell) ---------- */
 let follow=true,fly=null;
 /* Verfolgerkamera: 5 Zoomstufen (Taste V): Abstand hinter dem Fahrer, Höhe über ihm, Blick voraus, Nebel-Faktor */
-const ZOOM=[{back:6.5,up:2.5,la:10,fog:1},{back:13,up:7,la:10,fog:1},{back:35,up:35,la:14,fog:1.2},{back:92,up:160,la:0,fog:1.6},{back:289,up:500,la:0,fog:1.9}];
+const ZOOM=[5,10,25,50,100].map((b,i)=>({back:b,up:b*Math.tan((i<2?18:30)*Math.PI/180),la:0,fog:[1,1,1,1.2,1.6][i]}));   // 5/10/25/50/100 m hinter dem Fahrer, Blick 30° nach unten
+const camSpot=new THREE.SpotLight(0xfff4e0,0,0,.3,.6,0);camSpot.target=new THREE.Object3D();scene.add(camSpot,camSpot.target);   // Scheinwerfer an der Kamera auf den Fahrer
 let zoomLv=0;
 function setZoom(n,quiet){zoomLv=((n%ZOOM.length)+ZOOM.length)%ZOOM.length;$('bChase').textContent=t('Verfolger {0}/{1}',zoomLv+1,ZOOM.length);
   if(!quiet&&state!=='menu'&&camMode!==2){const m=$('msg'),old=m.textContent,isCam=s=>s&&s.startsWith(t('Kamera {0}/{1} · {2}').split(' ')[0]+' ');if(!old||isCam(old)){m.textContent=t('Kamera {0}/{1} · {2}',zoomLv+1,ZOOM.length,ZOOM[zoomLv].up<10?t('bodennah'):t('{0} m hoch',Math.round(ZOOM[zoomLv].up)));clearTimeout(setZoom.t);setZoom.t=setTimeout(()=>{if(isCam(m.textContent))m.textContent=''},1200)}}}
@@ -1291,8 +1311,8 @@ function goView(val){
 }
 let camLift=0;
 function updateCamera(dt,snap){
-  if(!me)return;
-  if(camMode===2){
+  if(!me||window.EURCUT)return;   // EURCUT: Kamerafahrt beim Raketenstart (rocket.js)
+  if(camMode===2){camSpot.intensity=0;
     const near=Math.max(.2,Math.min(3,.08*camera.position.distanceTo(controls.target)));
     camera.near=near;camera.far=14000;scene.fog.near=3500;scene.fog.far=13000;camera.fov=50;camera.updateProjectionMatrix();
     if(fly){const t=clamp((performance.now()-fly.t0)/fly.dur,0,1),k=smooth(t);
@@ -1310,8 +1330,10 @@ function updateCamera(dt,snap){
   const Z=ZOOM[zoomLv];camera.near=.5;camera.far=1800;scene.fog.near=140*Z.fog;scene.fog.far=950*Z.fog;sky.scale.setScalar(1);
   const p=me.r.g.position,f=entPose(me).f;
   const back=Z.back,up=Z.up,cl=me.lat*.65*(zoomLv>=3?0:1);
-  swayT+=dt;const sw=$('cSway').checked&&state!=='menu'?Math.sin(swayT*.45)*1.3+Math.sin(swayT*.17+1.2)*.5:0;       // langsames Hin- und Herschwenken (m seitlich)
-  const wantX=f.x+(cl+sw)*f.rx-f.tx*back,wantZ=f.z+(cl+sw)*f.rz-f.tz*back;
+  swayT+=dt;const swOn=$('cSway').checked&&state!=='menu',th=swOn?Math.sin(swayT*.35)*.44:0;       // langsamer Schwenk um den Fahrer, ±25° von links nach rechts
+  const sw=back*Math.sin(th),bk=back*Math.cos(th);
+  const fb=tf(Math.max(0,me.s-bk)),ex0=Math.max(0,bk-me.s);   // Kamera folgt der Straße rückwärts (nicht der Tangente): in Kurven nicht durch Häuser
+  const wantX=fb.x+(cl+sw)*fb.rx-fb.tx*ex0,wantZ=fb.z+(cl+sw)*fb.rz-fb.tz*ex0;
   const k=snap?1:1-Math.exp(-dt*22);
   {const ex=wantX-camera.position.x,ez=wantZ-camera.position.z,al=ex*f.tx+ez*f.tz,la=ex*f.rx+ez*f.rz;     // längs der Fahrtrichtung: kein Nachlaufen
     camera.position.x+=f.tx*al+f.rx*la*k;camera.position.z+=f.tz*al+f.rz*la*k}
@@ -1326,12 +1348,17 @@ function updateCamera(dt,snap){
           const t=((px-cx)*sx+(pz-cz)*sz)/sl;if(t<.02||t>.96)continue;
           const dp=Math.hypot(px-(cx+sx*t),pz-(cz+sz*t));
           if(dp<v.hw+.8){need=Math.max(need,(top-ry*t)/(1-t))}}}}                                 // Sichtlinie muss über dem Dach liegen
-    const tgt=Math.max(0,Math.min(14,need-wantY0));
-    camLift+=(tgt-camLift)*(tgt>camLift?Math.min(1,dt*9):Math.min(1,dt*1.2));}
+    {if(!LMO&&window.EURLM&&typeof eurZones==='function'){const zs=eurZones();LMO=EURLM.map(m=>{let r=0,bd=1e9;for(const z of zs){const d=Math.hypot(z.x-m.x,z.z-m.z);if(d<bd){bd=d;r=z.r}}return{x:m.x,z:m.z,r:r*.55,top:m.y+m.h}})}
+     const cx=camera.position.x,cz=camera.position.z,rx=p.x,rz=p.z,ry=p.y+1.2,sx=rx-cx,sz=rz-cz,dd=Math.hypot(sx,sz),N=Math.max(6,Math.min(40,Math.ceil(dd/3)));
+     for(let q=0;q<=N;q++){const t=q/N*.94,top=obsTop(cx+sx*t,cz+sz*t,zoomLv>=2);if(top<-1e8)continue;need=Math.max(need,(top+1-ry*t)/(1-t))}}   // Gebäude/Bäume: Kamera und Sichtlinie über die Oberkante
+    const tgt=Math.max(0,Math.min(zoomLv<2?4:45,need-wantY0));
+    camLift+=(tgt-camLift)*(tgt>camLift?Math.min(1,dt*(zoomLv<2?4:9)):Math.min(1,dt*(zoomLv<2?.5:1.2)));}
   const wantY=wantY0+camLift;
   camera.position.y+=(wantY-camera.position.y)*k;
-  camera.lookAt(p.x+f.tx*Z.la+f.rx*sw*.25,p.y+(zoomLv<2?1.2:0),p.z+f.tz*Z.la+f.rz*sw*.25);
+  camera.lookAt(p.x,p.y+(zoomLv<2?.6:0),p.z);
   camera.fov=zoomLv>=3?55:60+Math.min(me.v*1.3,14);camera.updateProjectionMatrix();
+  {const d=camera.position.distanceTo(p),n=typeof nightOn==='function'&&nightOn();camSpot.position.copy(camera.position);camSpot.target.position.set(p.x,p.y+1,p.z);
+   camSpot.angle=Math.min(.5,Math.max(.06,Math.atan(9/d)));camSpot.distance=d*1.8;camSpot.intensity=n?3:.7}
   sky.position.copy(camera.position);
   sun.position.set(p.x+SUN.x*200,p.y+SUN.y*200,p.z+SUN.z*200);sun.target.position.copy(p);
 }
@@ -1438,8 +1465,8 @@ $('btnStartErgo').addEventListener('click',async()=>{await connectErgo();launch(
 /* ---------- Hauptschleife ---------- */
 let last=performance.now(),menuT=0;
 let menuQuiet=0;for(const ev of['scroll','touchstart','touchmove','wheel'])for(const id of['start','finish'])$(id).addEventListener(ev,()=>{menuQuiet=performance.now()+600},{passive:true});
-let autoQ=true,qCool=0;function setPR(v){PR=v;renderer.setPixelRatio(v);renderer.setSize(innerWidth,innerHeight)}
-let shFar=false;
+let autoQ=false,qCool=0;function setPR(v){PR=v;renderer.setPixelRatio(v);renderer.setSize(innerWidth,innerHeight)}
+let shFar=false,shFrm=0;
 window.EURTICK=[];
 let fpsN=0,fpsT=0,fpsA=0,fpsL=0,fpsL0=0,fpsMax=0,swayT=0;
 function loop(now){
@@ -1462,7 +1489,8 @@ function loop(now){
     for(const fn of EURTICK)fn(now,dt);   // Begleiter (Roadrunner, Kojote, Verkehr) im selben Takt wie Fahrer/Kamera, vor dem Rendern
     {const farV=camMode===2?camera.position.distanceTo(controls.target)>(shFar?110:150):zoomLv>=3;   // Aus der Höhe zeigt die ±90-m-Schattenkarte nur ein hartes schwarzes Rechteck um den Fahrer → dort ohne Schatten
      if(farV!==shFar){shFar=farV;sun.castShadow=!farV}else if(shFar&&sun.castShadow)sun.castShadow=false}   // (Nachtmodus setzt castShadow selbst zurück)
-    const reach=camMode===2?7000:1400,cz=camera.position.z;
+    shFrm=(shFrm+1)%2;if(shFrm===0||camMode===2)renderer.shadowMap.needsUpdate=true;
+    const reach=camMode===2?7000:window.EURCUT?3000:1400,cz=camera.position.z;
     camera.updateMatrixWorld();_fm.multiplyMatrices(camera.projectionMatrix,_fi.copy(camera.matrixWorld).invert());_fr.setFromProjectionMatrix(_fm);
     const st=sun.target.position;
     for(const c of chunksVis){const o=c.obj,sp=c.sph;
@@ -1481,9 +1509,22 @@ requestAnimationFrame(loop);
     buildWorld();initEntities();
     setLoad(1,'Bereit – Strecke {0} km, {1} Gebäude, {2} Brücken',(TLEN/1000).toFixed(1),DT.bH.length,bridgeInfo.length);I18N.apply();
     $('btnStart').disabled=false;$('btnStartErgo').disabled=false;
+    {/* Einstellungen im Browser merken (localStorage 'eur.opt'): Haken, Regler, Etappe, Verfolgerstufe, Route/Beschriftung */
+      const OPT_IDS=['realGrade','cConst','cFull','follow','cSway','cFps','cAuto','cShow'],SL_IDS=['simSlider','gradeSlider'];
+      const saveOpt=()=>{try{const o={c:{},s:{},stage:$('stage').value,zoom:zoomLv,route:routeOn,lab:showLabels};OPT_IDS.forEach(i=>{if($(i))o.c[i]=$(i).checked});SL_IDS.forEach(i=>{if($(i))o.s[i]=$(i).value});localStorage.setItem('eur.opt',JSON.stringify(o))}catch(e){}};
+      try{const o=JSON.parse(localStorage.getItem('eur.opt')||'null');if(o){
+        OPT_IDS.forEach(i=>{if($(i)&&typeof o.c?.[i]==='boolean'&&$(i).checked!==o.c[i]){$(i).checked=o.c[i];$(i).dispatchEvent(new Event('change'))}});
+        SL_IDS.forEach(i=>{if($(i)&&o.s?.[i]!=null){$(i).value=o.s[i];$(i).dispatchEvent(new Event('input'))}});
+        if(o.stage&&[...$('stage').options].some(x=>x.value===o.stage))$('stage').value=o.stage;
+        if(Number.isInteger(o.zoom)&&o.zoom>=0&&o.zoom<ZOOM.length)setZoom(o.zoom,true);
+        if(typeof o.route==='boolean'&&o.route!==routeOn)$('bRoute').click();
+        if(typeof o.lab==='boolean'&&o.lab!==showLabels)$('bLab').click()}}catch(e){}
+      for(const ev of['change','input','click'])document.addEventListener(ev,()=>setTimeout(saveOpt,0));
+    }
     const q=new URLSearchParams(location.search);
-    if(q.has('auto')){$('stage').value=q.get('stage')||'full';launch();
-      if(q.has('z')){const z=+q.get('z');me.s=RS0+(RS1-RS0)*z;cdT=0;state='race';simPower=+(q.get('w')||200);ents.forEach(e=>{if(e.ai)e.s=me.s-4-Math.random()*6});
+    if(q.has('auto')||q.has('rocket')){/* ?rocket: kurz vor den Raketenstart springen (&rt=12: direkt zu T+12 s) */$('stage').value=q.get('stage')||'full';launch();
+      const rz=q.has('rocket')&&window.EURROCKET?EURROCKET.z():null;
+      if(q.has('z')||rz!==null){const z=rz??+q.get('z');me.s=RS0+(RS1-RS0)*z;cdT=0;state='race';simPower=+(q.get('w')||200);ents.forEach(e=>{if(e.ai)e.s=me.s-4-Math.random()*6});
         for(const e of ents)place(e);updateCamera(1,true)}
       if(q.has('free')||q.get('view')==='free')setCam(2)
       if(q.has('place')){const pl=PLACES.find(p=>p.name.toLowerCase().includes(q.get('place').toLowerCase()));   // ?place=Nuvola[&pv=Azimut,Neigung,Abstand]: freie Kamera direkt am Ort
@@ -1497,9 +1538,10 @@ requestAnimationFrame(loop);
 <script src="shows.js?v=21"></script>
 <script src="bikelights.js?v=5"></script>
 <script src="aura.js?v=3"></script>
-<script src="roadrunner.js?v=3"></script>
-<script src="traffic.js?v=4"></script>
+<script src="roadrunner.js?v=4"></script>
+<script src="traffic.js?v=5"></script>
 <script src="jetdeau.js?v=3"></script>
+<script src="rocket.js?v=1"></script>
 <script src="panels.js?v=2"></script>
 <script>
 /* Web-App: installierbar (Chrome/Edge: Knopf „App installieren“; iOS: Teilen ▸ Zum Home-Bildschirm) und offline-fähig */

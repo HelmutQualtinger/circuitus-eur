@@ -39,6 +39,11 @@
     const g = new THREE.ExtrudeGeometry(sh, { depth: W - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * .8, bevelSegments: 2, curveSegments: 4 });
     g.translate(0, 0, -(W - bevel * 2) / 2); g.rotateY(-Math.PI / 2); return g;
   }
+  /* Ecken abrunden (Chaikin, geschlossener Umriss): weniger kantig/klobig */
+  function chaikin(pts, it = 2) {
+    for (let k = 0; k < it; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]) } pts = o }
+    return pts;
+  }
   const tyre = r => new THREE.CylinderGeometry(r, r, .24, 16).rotateZ(Math.PI / 2), hub = r => new THREE.CylinderGeometry(r * .62, r * .62, .26, 12).rotateZ(Math.PI / 2);
 
   /* ---- Autos: Fließheck (Panda/500), Limousine, SUV, Kastenwagen (je mit Seitenprofil, Glasband, Rädern, Stoßfängern, Lichtern, Kennzeichen, Spiegeln) ---- */
@@ -59,8 +64,15 @@
   function buildCar() {
     const type = PICK(['hatch', 'hatch', 'sedan', 'sedan', 'suv', 'van']), C = CARS[type], A = Acc(), col = type === 'van' ? PICK([0xf2f2ee, 0xdcdcd6, 0x3a5f8a]) : PICK(CAR);
     const body = M(col, { roughness: .3, metalness: .55 }), W = C.W, fz = C.bz[0], rz = C.bz[1];
-    A.add(extrudeSide(C.body, W, .06), body);
-    A.add(extrudeSide(C.glass, W + .025, 0), GLASS2);
+    if (type === 'van') { A.add(extrudeSide(chaikin(C.body, 2), W, .07), body); A.add(extrudeSide(C.glass, W + .025, 0), GLASS2) }
+    else {   // flacher Unterbau in voller Breite + schmalere, abgerundete Fahrgastzelle mit Glasband (statt einer Vollbreiten-Platte)
+      const g = C.glass, cx = g.reduce((s, p) => s + p[0], 0) / g.length, cy = g.reduce((s, p) => s + p[1], 0) / g.length, Wc = W * .84;
+      const lower = C.body.map(p => [p[0], Math.min(p[1], C.belt)]).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > .02);
+      const cab = g.map(p => [p[0] + Math.sign(p[0] - cx) * .08, p[1] > cy ? p[1] + .06 : C.belt - .05]);
+      A.add(extrudeSide(chaikin(lower, 2), W, .09), body);
+      A.add(extrudeSide(chaikin(cab, 1), Wc, .05), body);
+      A.add(extrudeSide(g, Wc + .03, 0), GLASS2);
+    }
     for (const [z, k] of [[C.wz[0], 0], [C.wz[1], 1]]) for (const sx of [-1, 1]) { A.add(tyre(C.r), BLACK, sx * (W / 2 - .12), C.r, z); A.add(hub(C.r), SILVER, sx * (W / 2 - .12), C.r, z) }
     A.box(W - .06, .17, .14, BLACK, 0, C.bodyY + .1, fz - .03); A.box(W - .06, .17, .14, BLACK, 0, C.bodyY + .1, rz + .03);     // Stoßfänger
     A.box(.6, .14, .04, BLACK, 0, C.lampY - .1, fz + .02);                                                               // Kühlergrill
